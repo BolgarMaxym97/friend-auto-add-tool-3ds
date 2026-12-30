@@ -10,3 +10,8 @@ app/art/banner.bnr
 *.cia
 requirements_from_author/
 __pycache__/
+worker/node_modules/
+worker/.wrangler/
+worker/.dev.vars
+worker/worker-configuration.d.ts
+.DS_Store

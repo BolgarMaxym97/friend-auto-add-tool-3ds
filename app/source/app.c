@@ -207,7 +207,7 @@ static void start_job(App *app, Job job)
         toast(app, app->worker.message);
         return;
     }
-    if (job != JOB_CHECK && job != JOB_LOGIN)
+    if (job != JOB_CHECK && job != JOB_LOGIN && job != JOB_NOTIFY)
         go(app, SCREEN_PROGRESS, 0);
 }
 
@@ -220,7 +220,7 @@ typedef struct {
     const char *advice;
 } Row;
 
-#define CHECK_ROWS 11
+#define CHECK_ROWS 12
 
 static int check_rows(const App *app, Row *rows)
 {
@@ -318,6 +318,14 @@ static int check_rows(const App *app, Row *rows)
     else
         ROW(LEVEL_INFO, "База кодів", "Бази кодів ще немає. На головному екрані натисніть «Оновити базу».",
             "оновіть базу");
+
+    /* none of these has advice: adding friends does not depend on them */
+    switch (m->notify.state) {
+    case NOTIFY_ON: ROW(LEVEL_OK, "Сповіщення", NULL, "увімкнено"); break;
+    case NOTIFY_OFF: ROW(LEVEL_INFO, "Сповіщення", NULL, "вимкнено"); break;
+    case NOTIFY_NO_BASE: ROW(LEVEL_INFO, "Сповіщення", NULL, "після оновлення бази"); break;
+    case NOTIFY_FAILED: ROW(LEVEL_INFO, "Сповіщення", NULL, "не працюють 0x%08lX", m->notify.result); break;
+    }
 
     if (c->battery < BATTERY_MIN && !c->charging)
         ROW(LEVEL_WARN, "Заряд", "Низький заряд. Підключіть зарядку.", "низький");
@@ -440,7 +448,11 @@ static void log_label(const LogLine *l, char *out, size_t cap)
 
 /* ---------------------------------------------------------------- check */
 
-static const Focus CHECK_FOCUS[] = {{{14, 130, 292, 56}, -1, -1, -1, -1}};
+enum { CHECK_GO, CHECK_NOTIFY };
+static const Focus CHECK_FOCUS[] = {
+    [CHECK_GO] = {{14, 118, 292, 44}, -1, CHECK_NOTIFY, -1, -1},
+    [CHECK_NOTIFY] = {{14, 172, 292, 30}, CHECK_GO, -1, -1, -1},
+};
 
 static void draw_status_dot(Level level, float cx, float cy)
 {
@@ -470,9 +482,9 @@ static void draw_check_top(const App *app)
     bool waiting = app->worker.busy && (app->worker.job == JOB_CHECK || app->worker.job == JOB_LOGIN);
     ui_text(18, 7, 17, FONT_HEAVY, COL_INK, "Перевірка консолі");
     for (int i = 0; i < n; i++) {
-        float y = 34 + i * 17.5f, mid = y + 7.5f;
+        float y = 33 + i * 16.9f, mid = y + 7.25f;
         bool bad = !waiting && (rows[i].level == LEVEL_FAIL || rows[i].level == LEVEL_WARN);
-        ui_rrect(18, y, 364, 15, 7, bad ? COL_AMBER_BG : COL_CARD);
+        ui_rrect(18, y, 364, 14.5f, 7, bad ? COL_AMBER_BG : COL_CARD);
         if (waiting)
             ui_circle(33.5f, mid, 6.5f, COL_LINE);
         else
@@ -506,14 +518,16 @@ static void draw_check_bottom(const App *app)
     }
     ui_text(14, 10, 16, FONT_HEAVY, COL_INK, title);
     ui_text_wrap(14, 34, 292, 11.5f, FONT_BOLD, COL_BODY, text);
-    Rect b = CHECK_FOCUS[0].r;
-    draw_primary(b, first || waiting ? ICON_UPDATE : ICON_CHECK, button, NULL, !waiting, false, COL_BLUE, COL_BLUE_DARK);
-    if (waiting)
-        return;
-    if (first)
-        draw_hints(2, (const char *[]){"A", "B"}, (const char *[]){"Перевірити знову", "До меню"});
-    else
-        draw_hints(1, (const char *[]){"A"}, (const char *[]){button});
+    draw_primary(CHECK_FOCUS[CHECK_GO].r, first || waiting ? ICON_UPDATE : ICON_CHECK, button, NULL, !waiting,
+                 focused(app, CHECK_GO), COL_BLUE, COL_BLUE_DARK);
+
+    Rect r = CHECK_FOCUS[CHECK_NOTIFY].r;
+    const char *label = app->model.notify.state == NOTIFY_OFF ? "Увімкнути сповіщення" : "Вимкнути сповіщення";
+    draw_card_button(r, focused(app, CHECK_NOTIFY));
+    ui_text(r.x + (r.w - ui_text_width(12, FONT_HEAVY, label)) / 2, r.y + r.h / 2 - 8.5f, 12, FONT_HEAVY,
+            app->worker.busy ? COL_FAINT : COL_INK, label);
+    if (!waiting)
+        draw_hints(2, (const char *[]){"A", "B"}, (const char *[]){"Дія", "До меню"});
 }
 
 static void update_check(App *app, const Input *in)
@@ -523,9 +537,11 @@ static void update_check(App *app, const Input *in)
     Row rows[CHECK_ROWS];
     const Row *first;
     worst(rows, check_rows(app, rows), &first);
-    int pressed = navigate(app, in, CHECK_FOCUS, 1);
-    if (pressed == 0)
+    int pressed = navigate(app, in, CHECK_FOCUS, sizeof(CHECK_FOCUS) / sizeof(*CHECK_FOCUS));
+    if (pressed == CHECK_GO)
         first ? start_job(app, JOB_CHECK) : go(app, SCREEN_MAIN, 0);
+    else if (pressed == CHECK_NOTIFY)
+        start_job(app, JOB_NOTIFY);
     else if (in->down & KEY_B)
         go(app, SCREEN_MAIN, app->focus[SCREEN_MAIN]);
 }
@@ -1276,7 +1292,7 @@ static void job_finished(App *app)
 {
     Job job = app->worker.job;
     update_plan(app);
-    if (job == JOB_LOGIN)
+    if (job == JOB_LOGIN || job == JOB_NOTIFY)
         return;
     if (job == JOB_CHECK) {
         Console *c = &app->model.console;

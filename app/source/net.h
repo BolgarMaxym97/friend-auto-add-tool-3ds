@@ -9,6 +9,9 @@
 #include <stddef.h>
 
 #define DB_URL "https://raw.githubusercontent.com/BolgarMaxym97/friend-auto-add-tool-3ds/main/db/friend_code.txt"
+/* Where the console asks for news (notify.h): plain HTTP, the system's SpotPass has no TLS that
+ * GitHub or a modern certificate would do. Registered tasks keep the address: do not move it. */
+#define NEWS_URL "http://friend-auto-add.bolgar-maxym.workers.dev/v1/news/"
 #define CA_BUNDLE "romfs:/cacert.pem"
 
 bool net_init(void);

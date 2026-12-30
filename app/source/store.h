@@ -14,6 +14,7 @@
 #define STORE_DB STORE_DIR "/friend_code.txt"
 #define STORE_DB_TMP STORE_DIR "/friend_code.tmp"
 #define STORE_META STORE_DIR "/db_updated.txt"
+#define STORE_NOTIFY STORE_DIR "/notify.txt"
 #define STORE_LOG STORE_DIR "/log.txt"
 
 /* Makes the folder and proves a file can be written in it. */

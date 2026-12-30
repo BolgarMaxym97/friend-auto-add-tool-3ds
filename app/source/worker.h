@@ -15,6 +15,7 @@
 #include "db.h"
 #include "fc.h"
 #include "friends.h"
+#include "notify.h"
 #include "planner.h"
 
 typedef struct {
@@ -24,9 +25,10 @@ typedef struct {
     time_t db_updated;
     FriendList friends;
     bool friends_ok;
+    Notify notify;
 } Model;
 
-typedef enum { JOB_NONE, JOB_CHECK, JOB_LOGIN, JOB_UPDATE, JOB_ADD, JOB_REMOVE_DB, JOB_REMOVE_ALL } Job;
+typedef enum { JOB_NONE, JOB_CHECK, JOB_LOGIN, JOB_UPDATE, JOB_ADD, JOB_REMOVE_DB, JOB_REMOVE_ALL, JOB_NOTIFY } Job;
 
 typedef struct {
     Thread thread;

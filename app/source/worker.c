@@ -29,6 +29,7 @@ static void job_check(Worker *w)
     log_add(LOG_INFO, 0, "Перевірка: frd:a %s, акаунт %u, Wi-Fi %s, онлайн %s, вхід 0x%08lX, друзів %d, кодів %d",
             c->frd_admin ? "так" : "ні", c->account, c->wifi ? "так" : "ні", c->online ? "так" : "ні", c->login_result,
             m->friends.count, m->db.count);
+    notify_sync(&m->notify);
     w->ok = true;
 }
 
@@ -83,6 +84,7 @@ static void job_update(Worker *w)
     w->ok = true;
     log_add(LOG_DONE, 0, "Базу оновлено: %d кодів (+%d нових)%s", fresh.count, w->new_codes,
             fresh.bad ? ", є хибні рядки" : "");
+    notify_sync(&m->notify);
 }
 
 /* Why the friends server would not take us, for the user: the run cannot go on without it. */
@@ -262,6 +264,14 @@ static void job_remove(Worker *w, bool all)
     log_add(LOG_DONE, 0, "Видалено %d друзів%s", w->removed, w->errors ? ", є помилки" : "");
 }
 
+/* Turns the notifications off, or on again. */
+static void job_notify(Worker *w)
+{
+    Notify *n = &w->model->notify;
+    notify_set(n, n->state == NOTIFY_OFF);
+    w->ok = true;
+}
+
 static void run(void *arg)
 {
     Worker *w = arg;
@@ -272,6 +282,7 @@ static void run(void *arg)
     case JOB_ADD: job_add(w); break;
     case JOB_REMOVE_DB: job_remove(w, false); break;
     case JOB_REMOVE_ALL: job_remove(w, true); break;
+    case JOB_NOTIFY: job_notify(w); break;
     case JOB_NONE: break;
     }
     w->busy = false;

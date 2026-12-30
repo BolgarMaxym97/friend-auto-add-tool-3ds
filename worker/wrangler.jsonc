@@ -1,0 +1,16 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	// SpotPass notifications of the Friend Auto Add Tool app: new codes in db/friend_code.txt.
+	"name": "friend-auto-add",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-10-01",
+	// Consoles come here over plain HTTP; the address is built into the CIA.
+	"workers_dev": true,
+	"preview_urls": false,
+	// Off on purpose: the logs would keep each console's IP.
+	"observability": { "enabled": false },
+	"durable_objects": { "bindings": [{ "name": "CLOCK", "class_name": "Clock" }] },
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Clock"] }],
+	"kv_namespaces": [{ "binding": "BASES", "id": "f247302638f94106962a96239ef2ad12" }]
+	// Secret BOSS_AES_KEY: tools/boss_key.py puts it into .dev.vars.
+}

@@ -27,7 +27,7 @@ AccessControlInfo:
   DescVersion                   : 2
   ReleaseKernelMajor            : "02"
   ReleaseKernelMinor            : "33"
-  UseExtSaveData                : false
+  UseExtSaveData                : true
 
   FileSystemAccess:
    - DirectSdmc
@@ -168,7 +168,7 @@ AccessControlInfo:
   InterruptNumbers:
 
   # What the app calls: APT, fs, gsp, hid, frd:a (the friend list), ac (is there Wi-Fi),
-  # soc (curl's sockets), ptm (battery), ps (random bytes for TLS).
+  # soc (curl's sockets), ptm (battery), ps (random bytes for TLS), boss (SpotPass).
   ServiceAccessControl:
     - APT:U
     - fs:USER
@@ -181,6 +181,7 @@ AccessControlInfo:
     - ptm:u
     - ps:ps
     - cfg:u
+    - boss:U
 
 SystemControlInfo:
   SaveDataSize: 0KB
